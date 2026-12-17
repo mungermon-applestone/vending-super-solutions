@@ -1,96 +1,41 @@
-/**
- * Contentful Preview API client for draft content
- */
-
+/** Draft content is fetched through a server-validated preview access code. */
 import { createClient } from 'contentful';
-import { createClient as createSupabaseClient, FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
 
-let previewClientInstance: any = null;
+// This client is used only to resolve links in an already-fetched response.
+// It never makes requests and holds no Contentful credential.
+const parser = createClient({ space: 'local-parser', accessToken: 'unused-local-parser' });
 
-/**
- * Get or create preview client instance
- */
-async function getPreviewClient() {
-  if (!previewClientInstance) {
-    try {
-      // Get config from our edge function
-      const supabase = createSupabaseClient(
-        import.meta.env.VITE_SUPABASE_URL,
-        import.meta.env.VITE_SUPABASE_ANON_KEY
-      );
-      
-      // The preview gate token lives in the page URL (?token=...); the
-      // Contentful preview credential itself is returned only once the
-      // server has checked that token.
-      const gateToken =
-        typeof window === 'undefined'
-          ? ''
-          : new URLSearchParams(window.location.search).get('token') || '';
-
-      const { data, error } = await supabase.functions.invoke('get-preview-config', {
-        body: { token: gateToken },
-      });
-
-      if (error) {
-        const details =
-          error instanceof FunctionsHttpError ? await error.context.text() : error.message;
-        console.error('[Preview Client] Failed to get config from edge function:', details);
-        throw new Error('Failed to get Contentful configuration');
-      }
-      
-      if (!data?.previewToken) {
-        throw new Error('Missing Contentful Preview Token in configuration');
-      }
-      
-      previewClientInstance = createClient({
-        space: data.space || '',
-        accessToken: data.previewToken,
-        environment: data.environment || 'master',
-        host: 'preview.contentful.com', // Preview API endpoint
-      });
-      
-      console.log('[Preview Client] Successfully created preview client');
-    } catch (error) {
-      console.error('[Preview Client] Error creating client:', error);
-      throw error;
+async function getEntries(query: Record<string, unknown> = {}) {
+  const token = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('token') || '';
+  if (!token) throw new Error('Open the complete preview link, including its access code.');
+  const { data, error } = await supabase.functions.invoke('get-preview-config', { body: { token, query } });
+  if (error) {
+    // Only the server's safe user-facing message is surfaced; never credentials.
+    let message = 'Could not load the draft preview.';
+    if (error instanceof FunctionsHttpError) {
+      try { const body = await error.context.json(); if (typeof body.error === 'string') message = body.error; } catch { /* retain safe fallback */ }
     }
+    throw new Error(message);
   }
-  
-  return previewClientInstance;
+  return parser.parseEntries(data as any);
 }
 
-/**
- * Preview client for accessing draft content
- */
 export const contentfulPreviewClient = {
-  async getEntries(query?: any) {
-    const client = await getPreviewClient();
-    return client.getEntries(query);
+  getEntries,
+  async getEntry(id: string, query: Record<string, unknown> = {}) {
+    const response = await getEntries({ ...query, 'sys.id': id });
+    if (!response.items.length) throw new Error('Draft not found.');
+    return response.items[0];
   },
-  
-  async getEntry(id: string, query?: any) {
-    const client = await getPreviewClient();
-    return client.getEntry(id, query);
-  }
 };
 
-/**
- * Test preview client connection
- */
 export async function testPreviewConnection(): Promise<{ success: boolean; message: string }> {
   try {
-    const client = await getPreviewClient();
-    await client.getEntries({ limit: 1 });
-    
-    return { 
-      success: true, 
-      message: 'Preview API connection successful' 
-    };
+    await getEntries({ limit: 1 });
+    return { success: true, message: 'Preview connection successful' };
   } catch (error) {
-    console.error('[Preview Client] Connection test failed:', error);
-    return { 
-      success: false, 
-      message: `Preview API connection failed: ${error instanceof Error ? error.message : 'Unknown error'}` 
-    };
+    return { success: false, message: error instanceof Error ? error.message : 'Preview connection failed' };
   }
 }

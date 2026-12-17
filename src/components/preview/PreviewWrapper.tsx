@@ -19,6 +19,8 @@ export function PreviewWrapper({ children }: PreviewWrapperProps) {
 
   useEffect(() => {
     const checkToken = async () => {
+      setIsChecking(true);
+      setIsValidToken(false);
       const token = searchParams.get('token');
       if (!token) {
         setIsValidToken(false);
@@ -61,7 +63,7 @@ export function PreviewWrapper({ children }: PreviewWrapperProps) {
             <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
             <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
             <p className="text-muted-foreground">
-              Invalid or missing preview token. This content is not publicly accessible.
+              Open the complete preview link from Contentful, including the access code after ?token=. Drafts are private and cannot be opened without that code.
             </p>
           </CardContent>
         </Card>
