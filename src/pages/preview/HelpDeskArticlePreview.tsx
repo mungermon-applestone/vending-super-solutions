@@ -23,7 +23,10 @@ export function HelpDeskArticlePreview() {
     queryKey: ['helpDeskArticle', 'preview', slug],
     queryFn: async () => {
       console.log('[HelpDeskArticlePreview] Fetching article for slug:', slug);
-      const result = await contentfulHelpDeskArticlePreviewAdapter.getBySlug(slug!);
+      // Contentful's preview button sends the entry ID; older links send the title.
+      const result =
+        (await contentfulHelpDeskArticlePreviewAdapter.getBySlug(slug!)) ??
+        (await contentfulHelpDeskArticlePreviewAdapter.getById(slug!).catch(() => null));
       console.log('[HelpDeskArticlePreview] Received article:', result);
       return result;
     },

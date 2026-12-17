@@ -2,14 +2,18 @@ import { z } from 'npm:zod@3';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.1/cors';
 
 const querySchema = z.object({
-  content_type: z.enum(['helpDeskArticle', 'product', 'productType']).optional(),
+  // Required: only these content types can ever be read as drafts.
+  content_type: z.enum(['helpDeskArticle', 'product', 'productType']),
   include: z.number().int().min(0).max(3).optional(),
   limit: z.number().int().min(1).max(1000).optional(),
   skip: z.number().int().min(0).optional(),
   'fields.slug': z.string().max(200).optional(),
   'sys.id': z.string().regex(/^[a-zA-Z0-9_-]+$/).max(100).optional(),
 }).strict();
-const bodySchema = z.object({ token: z.string().min(1).max(512), query: querySchema }).strict();
+// Drafts open without an access code (owner's choice, so the Contentful preview
+// button works in one click). `token` is accepted and ignored so older links
+// that still carry one keep working.
+const bodySchema = z.object({ token: z.string().max(512).optional(), query: querySchema }).strict();
 
 export function createPreviewHandler(env: (name: string) => string | undefined, fetcher: typeof fetch = fetch) {
   const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
@@ -22,9 +26,6 @@ export function createPreviewHandler(env: (name: string) => string | undefined, 
     try { input = bodySchema.safeParse(await req.json()); }
     catch { return reply({ error: 'Invalid request' }, 400); }
     if (!input.success) return reply({ error: 'Invalid preview request' }, 400);
-    const gate = env('CONTENTFUL_PREVIEW_TOKEN');
-    if (!gate) return reply({ error: 'Preview access is not configured' }, 503);
-    if (input.data.token !== gate) return reply({ error: 'Invalid preview access code' }, 401);
     // Keep the existing Contentful credential intact. Legacy VITE-prefixed
     // server secrets remain supported; no credential is returned to the browser.
     const credential = env('CONTENTFUL_PREVIEW_API_TOKEN') || env('VITE_CONTENTFUL_PREVIEW_TOKEN');

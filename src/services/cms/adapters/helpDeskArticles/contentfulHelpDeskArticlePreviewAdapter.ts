@@ -57,7 +57,8 @@ export const contentfulHelpDeskArticlePreviewAdapter = {
       console.log('[HelpDeskArticlePreviewAdapter] getBySlug called with:', slug);
       
       // URL decode the slug in case it contains encoded characters
-      const decodedSlug = decodeURIComponent(slug);
+      let decodedSlug = slug;
+      try { decodedSlug = decodeURIComponent(slug); } catch { /* already decoded */ }
       console.log('[HelpDeskArticlePreviewAdapter] Decoded slug:', decodedSlug);
       
       const response = await contentfulPreviewClient.getEntries({
@@ -105,6 +106,7 @@ export const contentfulHelpDeskArticlePreviewAdapter = {
   async getById(id: string): Promise<ContentfulHelpDeskArticle | null> {
     try {
       const response = await contentfulPreviewClient.getEntry(id, {
+        content_type: 'helpDeskArticle',
         include: 2,
       });
 

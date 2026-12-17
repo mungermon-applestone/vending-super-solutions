@@ -5,4 +5,4 @@
 
 - Help-article packages are imported only through `src/services/cms/kbImport` (plan, then approved draft writes, driven by `scripts/kb-import.mjs`); its Contentful client interface must never gain a publish, unpublish or delete call, so an import cannot change what is live.
 
-- Draft preview reads go through the access-code-validated `get-preview-config` proxy and return content only, never Contentful API credentials; this keeps the CMS key server-side.
+- Draft preview reads go through the `get-preview-config` proxy, which needs no access code (owner's choice, for one-click Contentful previews), reads only its allow-listed content types, and returns content only, never Contentful API credentials; this keeps the CMS key server-side.

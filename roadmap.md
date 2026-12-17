@@ -12,5 +12,5 @@
 - [x] Keep the existing Contentful key; cancel the mistaken deletion request.
 - [x] Configure a copyable website access code separately from the Contentful key.
 - [x] Verify unauthorized requests, missing-code instructions, and draft/image rendering with controlled test responses.
-- [ ] Verify a real authorized draft (requires the owner to open a complete preview link).
-- [ ] Finish Contentful preview URL setup (requires the owner’s copied access code).
+- [x] Remove the access code so the Contentful preview button opens drafts in one click.
+- [ ] Owner: publish the site and set the Contentful preview address (one-time).

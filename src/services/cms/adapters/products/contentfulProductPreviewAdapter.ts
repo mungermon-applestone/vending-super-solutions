@@ -106,7 +106,7 @@ export const contentfulProductPreviewAdapter: Omit<ProductAdapter, 'create' | 'u
     try {
       console.log(`[Preview] Fetching product by ID: ${id} (including drafts)`);
       
-      const entry = await contentfulPreviewClient.getEntry(id, { include: 2 });
+      const entry = await contentfulPreviewClient.getEntry(id, { content_type: 'product', include: 2 });
       const product = transformPreviewEntry(entry);
       
       console.log(`[Preview] Found product: ${product.title}`);
