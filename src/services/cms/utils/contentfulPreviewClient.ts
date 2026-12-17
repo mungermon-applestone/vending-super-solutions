@@ -3,7 +3,7 @@
  */
 
 import { createClient } from 'contentful';
-import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { createClient as createSupabaseClient, FunctionsHttpError } from '@supabase/supabase-js';
 
 let previewClientInstance: any = null;
 
@@ -19,21 +19,33 @@ async function getPreviewClient() {
         import.meta.env.VITE_SUPABASE_ANON_KEY
       );
       
-      const { data, error } = await supabase.functions.invoke('get-contentful-config');
-      
+      // The preview gate token lives in the page URL (?token=...); the
+      // Contentful preview credential itself is returned only once the
+      // server has checked that token.
+      const gateToken =
+        typeof window === 'undefined'
+          ? ''
+          : new URLSearchParams(window.location.search).get('token') || '';
+
+      const { data, error } = await supabase.functions.invoke('get-preview-config', {
+        body: { token: gateToken },
+      });
+
       if (error) {
-        console.error('[Preview Client] Failed to get config from edge function:', error);
+        const details =
+          error instanceof FunctionsHttpError ? await error.context.text() : error.message;
+        console.error('[Preview Client] Failed to get config from edge function:', details);
         throw new Error('Failed to get Contentful configuration');
       }
       
-      if (!data.VITE_CONTENTFUL_PREVIEW_TOKEN) {
+      if (!data?.previewToken) {
         throw new Error('Missing Contentful Preview Token in configuration');
       }
       
       previewClientInstance = createClient({
-        space: data.VITE_CONTENTFUL_SPACE_ID || '',
-        accessToken: data.VITE_CONTENTFUL_PREVIEW_TOKEN,
-        environment: data.VITE_CONTENTFUL_ENVIRONMENT_ID || 'master',
+        space: data.space || '',
+        accessToken: data.previewToken,
+        environment: data.environment || 'master',
         host: 'preview.contentful.com', // Preview API endpoint
       });
       
