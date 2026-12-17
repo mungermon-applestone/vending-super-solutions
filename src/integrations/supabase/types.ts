@@ -20,6 +20,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -42,6 +43,7 @@ export type Database = {
           timestamp: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           email: string
           failure_reason?: string | null
@@ -69,6 +71,7 @@ export type Database = {
           slug: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -91,6 +94,7 @@ export type Database = {
           space_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           environment_id?: string | null
@@ -118,6 +122,7 @@ export type Database = {
           last_attempt_at: string | null
           locked_until: string | null
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number | null
           created_at?: string | null
@@ -147,6 +152,7 @@ export type Database = {
           slug: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -174,6 +180,7 @@ export type Database = {
           updated_at: string
           visible: boolean | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -207,6 +214,7 @@ export type Database = {
           slug: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -232,6 +240,7 @@ export type Database = {
           translated_text: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           context?: string | null
           created_at?: string
