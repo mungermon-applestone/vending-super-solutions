@@ -1,0 +1,52 @@
+{
+  "imports": {
+    "finding-your-way-around": {
+      "entryId": "7Dyu1xPXfxlp7CWPFwkTTk",
+      "sha256": "cb5699e867295efb7a00fcaa0345ff708cfdb90e9344c669b6ab6305128364f3",
+      "batchSha256": "66fc93903859baea96a8729baf36a5b845cd3afe11b8ba23ccd3fba8a446b1d0",
+      "importedAt": "2026-12-17T23:16:42.554Z",
+      "captures": {
+        "finding-desktop": {
+          "assetId": "3e0Lut1k04VNaI43vs0LFe",
+          "sha256": "bc07efb1314f0d022e347a1d2bd7d57b79082a7d41d0fbcc526112daf49c30d2"
+        },
+        "finding-phone": {
+          "assetId": "71kz3iJ5SRmWqIhevz5MqH",
+          "sha256": "d146c9fe6bb7dd4455a6076273a197ccff14c084042af71efebf8348ab3083be"
+        }
+      }
+    },
+    "list-controls": {
+      "entryId": "7l17HwEGw15OIr2CC0umR1",
+      "sha256": "1c821dc823fe593d6bca00125dd1cbb6803a6df07cfdb20ca507d0f740b6aca4",
+      "batchSha256": "66fc93903859baea96a8729baf36a5b845cd3afe11b8ba23ccd3fba8a446b1d0",
+      "importedAt": "2026-12-17T23:16:42.555Z",
+      "captures": {
+        "list-desktop": {
+          "assetId": "2po08H8rXEZmmU23j6RWZz",
+          "sha256": "de67aaec3ad3605be9bb531d9cf609fcf055caaab8b6ad7b1b4a642aa2166620"
+        },
+        "list-phone": {
+          "assetId": "4XVCQvfduZOvD8VRtjB27z",
+          "sha256": "d146c9fe6bb7dd4455a6076273a197ccff14c084042af71efebf8348ab3083be"
+        }
+      }
+    },
+    "save-and-cancel": {
+      "entryId": "3x0CPkLUVecZnQhyssAa9c",
+      "sha256": "fafd123b0ce27c49f1c1f22f01785c6c3db00e0e706a1330baaca4b4b41c838d",
+      "batchSha256": "66fc93903859baea96a8729baf36a5b845cd3afe11b8ba23ccd3fba8a446b1d0",
+      "importedAt": "2026-12-17T23:16:42.555Z",
+      "captures": {
+        "save-desktop": {
+          "assetId": "4rK7uES29JyNArIEkKOgPm",
+          "sha256": "fac1c9883663679b80f945be372da361730d95826a9acce271cacd6d815ce080"
+        },
+        "save-phone": {
+          "assetId": "3K8CGj7lyXDuJHJVvgnhUp",
+          "sha256": "718cf896831a5ddd7456276d587acfbf84c6a1a2fa05900cb36c055be20a1d28"
+        }
+      }
+    }
+  }
+}

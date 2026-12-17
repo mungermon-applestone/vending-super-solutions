@@ -10,36 +10,9 @@ import { contentfulHelpDeskArticlePreviewAdapter } from '@/services/cms/adapters
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { documentToReactComponents } from '@contentful/rich-text-react-renderer';
-import { BLOCKS, INLINES } from '@contentful/rich-text-types';
+import { renderRichText } from '@/utils/contentful/richTextRenderer';
 import { AlertCircle, FileText, Clock, Tag } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-
-const richTextOptions = {
-  renderNode: {
-    [BLOCKS.HEADING_1]: (node: any, children: any) => (
-      <h1 className="text-4xl font-bold mb-6 text-foreground">{children}</h1>
-    ),
-    [BLOCKS.HEADING_2]: (node: any, children: any) => (
-      <h2 className="text-3xl font-semibold mb-4 text-foreground">{children}</h2>
-    ),
-    [BLOCKS.HEADING_3]: (node: any, children: any) => (
-      <h3 className="text-2xl font-semibold mb-3 text-foreground">{children}</h3>
-    ),
-    [BLOCKS.PARAGRAPH]: (node: any, children: any) => (
-      <p className="text-muted-foreground mb-4 leading-relaxed">{children}</p>
-    ),
-    [BLOCKS.UL_LIST]: (node: any, children: any) => (
-      <ul className="list-disc list-inside mb-4 space-y-2">{children}</ul>
-    ),
-    [BLOCKS.OL_LIST]: (node: any, children: any) => (
-      <ol className="list-decimal list-inside mb-4 space-y-2">{children}</ol>
-    ),
-    [BLOCKS.LIST_ITEM]: (node: any, children: any) => (
-      <li className="text-muted-foreground">{children}</li>
-    ),
-  },
-};
 
 export function HelpDeskArticlePreview() {
   const { slug } = useParams<{ slug: string }>();
@@ -137,7 +110,11 @@ export function HelpDeskArticlePreview() {
           <CardContent className="p-8">
             {article.fields.articleContent ? (
               <div className="prose prose-lg max-w-none">
-                {documentToReactComponents(article.fields.articleContent, richTextOptions)}
+                {/* Same renderer as the public article page, so drafts preview with their images. */}
+                {renderRichText(article.fields.articleContent, {
+                  includedAssets: [],
+                  contentIncludes: article.includes,
+                })}
               </div>
             ) : (
               <p className="text-muted-foreground italic">No content available</p>
