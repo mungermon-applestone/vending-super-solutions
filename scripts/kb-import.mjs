@@ -4,10 +4,18 @@
  *
  *   bun scripts/kb-import.mjs <package.zip|folder>                 dry run, writes nothing
  *   bun scripts/kb-import.mjs <package> --inventory entries.json   dry run against a saved entry list
- *   CONTENTFUL_MANAGEMENT_TOKEN=... bun scripts/kb-import.mjs <package> --apply --approve slug-a,slug-b
+ *   bun scripts/kb-import.mjs <package> --apply --approve slug-a,slug-b
  *
  * --apply saves the approved articles as Contentful drafts. Nothing here can publish.
  * The rules live in src/services/cms/kbImport and are covered by src/test/services/kbImport.
+ *
+ * Contentful is reached through the workspace's "Contentful Management" connector gateway
+ * when LOVABLE_API_KEY and UDC_CONTENTFUL_MANAGEMENT_API_KEY are present; otherwise the
+ * script falls back to a direct CONTENTFUL_MANAGEMENT_TOKEN.
+ *
+ * The gateway only forwards to api.contentful.com, which has no file-upload endpoint, so in
+ * gateway mode a screenshot is first published to the project's own media storage with
+ * `lovable-assets` and the Contentful asset then points at that address.
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -40,6 +48,22 @@ const ENV = setting('VITE_CONTENTFUL_ENVIRONMENT_ID') || 'master';
 const MANAGEMENT_TOKEN = process.env.CONTENTFUL_MANAGEMENT_TOKEN;
 const DELIVERY_TOKEN = setting('VITE_CONTENTFUL_DELIVERY_TOKEN');
 const LEDGER_PATH = join(HERE, 'kb-import-ledger.json');
+
+// ── Contentful access ──
+// Gateway mode is preferred: the connector's own key never leaves the gateway.
+const GATEWAY_BASE = 'https://connector-gateway.lovable.dev/udc_contentful_management';
+const GATEWAY_CONNECTION_KEY = process.env.UDC_CONTENTFUL_MANAGEMENT_API_KEY;
+const USE_GATEWAY = Boolean(process.env.LOVABLE_API_KEY && GATEWAY_CONNECTION_KEY);
+const API_BASE = USE_GATEWAY
+  ? `${GATEWAY_BASE}/spaces/${SPACE}/environments/${ENV}`
+  : `https://api.contentful.com/spaces/${SPACE}/environments/${ENV}`;
+const AUTH = USE_GATEWAY
+  ? { Authorization: `Bearer ${process.env.LOVABLE_API_KEY}`, 'X-Connection-Api-Key': GATEWAY_CONNECTION_KEY }
+  : { Authorization: `Bearer ${MANAGEMENT_TOKEN}` };
+const JSON_HEADERS = { ...AUTH, 'Content-Type': 'application/vnd.contentful.management.v1+json' };
+
+// Public address of the project's own media storage, used for screenshots in gateway mode.
+const MEDIA_BASE = process.env.KB_ASSET_PUBLIC_BASE || 'https://applestonesolutions.com';
 
 // ── Package ──
 let root = resolve(source);
@@ -89,12 +113,13 @@ if (flag('--inventory')) {
   const saved = JSON.parse(readFileSync(flag('--inventory'), 'utf8'));
   existing = normalise(saved.items ?? saved);
 } else {
-  const managed = MANAGEMENT_TOKEN
-    ? await fetchAll(`https://api.contentful.com/spaces/${SPACE}/environments/${ENV}`, { Authorization: `Bearer ${MANAGEMENT_TOKEN}` }).catch((error) => {
-        console.warn(`Management key refused (${error.message.slice(0, 40)}…); falling back to published articles only.`);
-        return null;
-      })
-    : null;
+  const managed =
+    USE_GATEWAY || MANAGEMENT_TOKEN
+      ? await fetchAll(API_BASE, AUTH).catch((error) => {
+          console.warn(`Contentful refused the article list (${error.message.slice(0, 40)}…); falling back to published articles only.`);
+          return null;
+        })
+      : null;
   if (managed) existing = normalise(managed);
 }
 if (!existing) {
@@ -121,46 +146,121 @@ if (!args.includes('--apply')) {
 }
 
 // ── Apply: drafts only ──
-if (!MANAGEMENT_TOKEN) throw new Error('--apply needs CONTENTFUL_MANAGEMENT_TOKEN');
+if (!USE_GATEWAY && !MANAGEMENT_TOKEN) throw new Error('--apply needs the connector gateway credentials or CONTENTFUL_MANAGEMENT_TOKEN');
 if (!draftsChecked && !flag('--inventory')) throw new Error('--apply needs a draft-inclusive article list');
-const api = `https://api.contentful.com/spaces/${SPACE}/environments/${ENV}`;
-const auth = { Authorization: `Bearer ${MANAGEMENT_TOKEN}` };
-const json = { ...auth, 'Content-Type': 'application/vnd.contentful.management.v1+json' };
+
 const call = async (url, init) => {
   const response = await fetch(url, init);
   if (!response.ok) throw new Error(`${init?.method ?? 'GET'} ${url} failed [${response.status}]: ${await response.text()}`);
   return response.status === 204 ? null : response.json();
 };
 
-const client = {
-  async createDraftAsset({ title, fileName, contentType, bytes }) {
-    const upload = await call(`https://upload.contentful.com/spaces/${SPACE}/uploads`, {
-      method: 'POST', headers: { ...auth, 'Content-Type': 'application/octet-stream' }, body: bytes,
-    });
-    const asset = await call(`${api}/assets`, {
-      method: 'POST', headers: json,
-      body: JSON.stringify({ fields: { title: { 'en-US': title }, file: { 'en-US': { contentType, fileName, uploadFrom: { sys: { type: 'Link', linkType: 'Upload', id: upload.sys.id } } } } } }),
-    });
-    await call(`${api}/assets/${asset.sys.id}/files/en-US/process`, { method: 'PUT', headers: { ...auth, 'X-Contentful-Version': String(asset.sys.version) } });
-    for (let attempt = 0; attempt < 20; attempt++) {
-      await new Promise((done) => setTimeout(done, 1500));
-      const current = await call(`${api}/assets/${asset.sys.id}`, { headers: auth });
-      if (current.fields?.file?.['en-US']?.url) return asset.sys.id;
+const scratch = mkdtempSync(join(tmpdir(), 'kb-import-media-'));
+
+/** Publishes one screenshot to the project's own media storage and returns its public address. */
+async function publishToMediaStorage(bytes, fileName) {
+  const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+  const base = fileName.replace(/[^A-Za-z0-9._-]/g, '-');
+  const [stem, ...rest] = base.split('.');
+  const publishedName = rest.length ? `${stem}-${digest}.${rest.join('.')}` : `${stem}-${digest}`;
+  const localFile = join(scratch, publishedName);
+  writeFileSync(localFile, bytes);
+  const output = execFileSync('lovable-assets', ['create', '--file', localFile, '--filename', publishedName], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const jsonStart = output.indexOf('{');
+  const jsonEnd = output.lastIndexOf('}');
+  if (jsonStart < 0 || jsonEnd < jsonStart) throw new Error(`lovable-assets did not report an address for ${fileName}`);
+  const reported = JSON.parse(output.slice(jsonStart, jsonEnd + 1));
+  if (!reported.url) throw new Error(`lovable-assets did not report an address for ${fileName}`);
+  return reported.url.startsWith('http') ? reported.url : `${MEDIA_BASE}${reported.url}`;
+}
+
+const client = USE_GATEWAY
+  ? {
+      async createDraftAsset({ title, fileName, contentType, bytes }) {
+        const url = await publishToMediaStorage(bytes, fileName);
+        const asset = await call(`${API_BASE}/assets`, {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({
+            fields: {
+              title: { 'en-US': title },
+              file: { 'en-US': { contentType, fileName, url } },
+            },
+          }),
+        });
+        return asset.sys.id;
+      },
+      async createDraftEntry(fields) {
+        const entry = await call(`${API_BASE}/entries`, {
+          method: 'POST',
+          headers: { ...JSON_HEADERS, 'X-Contentful-Content-Type': 'helpDeskArticle' },
+          body: JSON.stringify({ fields }),
+        });
+        return entry.sys.id;
+      },
+      async getEntry(id) {
+        const entry = await call(`${API_BASE}/entries/${id}`, { headers: AUTH });
+        return { version: entry.sys.version, fields: entry.fields };
+      },
+      async updateDraftEntry(id, version, fields) {
+        await call(`${API_BASE}/entries/${id}`, {
+          method: 'PUT',
+          headers: { ...JSON_HEADERS, 'X-Contentful-Version': String(version) },
+          body: JSON.stringify({ fields }),
+        });
+      },
     }
-    throw new Error(`Image ${fileName} was not processed in time`);
-  },
-  async createDraftEntry(fields) {
-    const entry = await call(`${api}/entries`, { method: 'POST', headers: { ...json, 'X-Contentful-Content-Type': 'helpDeskArticle' }, body: JSON.stringify({ fields }) });
-    return entry.sys.id;
-  },
-  async getEntry(id) {
-    const entry = await call(`${api}/entries/${id}`, { headers: auth });
-    return { version: entry.sys.version, fields: entry.fields };
-  },
-  async updateDraftEntry(id, version, fields) {
-    await call(`${api}/entries/${id}`, { method: 'PUT', headers: { ...json, 'X-Contentful-Version': String(version) }, body: JSON.stringify({ fields }) });
-  },
-};
+  : {
+      async createDraftAsset({ title, fileName, contentType, bytes }) {
+        const upload = await call(`https://upload.contentful.com/spaces/${SPACE}/uploads`, {
+          method: 'POST',
+          headers: { ...AUTH, 'Content-Type': 'application/octet-stream' },
+          body: bytes,
+        });
+        const asset = await call(`${API_BASE}/assets`, {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({
+            fields: {
+              title: { 'en-US': title },
+              file: { 'en-US': { contentType, fileName, uploadFrom: { sys: { type: 'Link', linkType: 'Upload', id: upload.sys.id } } } },
+            },
+          }),
+        });
+        await call(`${API_BASE}/assets/${asset.sys.id}/files/en-US/process`, {
+          method: 'PUT',
+          headers: { ...AUTH, 'X-Contentful-Version': String(asset.sys.version) },
+        });
+        for (let attempt = 0; attempt < 20; attempt++) {
+          await new Promise((done) => setTimeout(done, 1500));
+          const current = await call(`${API_BASE}/assets/${asset.sys.id}`, { headers: AUTH });
+          if (current.fields?.file?.['en-US']?.url) return asset.sys.id;
+        }
+        throw new Error(`Image ${fileName} was not processed in time`);
+      },
+      async createDraftEntry(fields) {
+        const entry = await call(`${API_BASE}/entries`, {
+          method: 'POST',
+          headers: { ...JSON_HEADERS, 'X-Contentful-Content-Type': 'helpDeskArticle' },
+          body: JSON.stringify({ fields }),
+        });
+        return entry.sys.id;
+      },
+      async getEntry(id) {
+        const entry = await call(`${API_BASE}/entries/${id}`, { headers: AUTH });
+        return { version: entry.sys.version, fields: entry.fields };
+      },
+      async updateDraftEntry(id, version, fields) {
+        await call(`${API_BASE}/entries/${id}`, {
+          method: 'PUT',
+          headers: { ...JSON_HEADERS, 'X-Contentful-Version': String(version) },
+          body: JSON.stringify({ fields }),
+        });
+      },
+    };
 
 const list = (name) => (flag(name) ?? '').split(',').filter(Boolean);
 const outcome = await executeImport({

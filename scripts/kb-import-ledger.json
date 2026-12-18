@@ -47,6 +47,54 @@
           "sha256": "718cf896831a5ddd7456276d587acfbf84c6a1a2fa05900cb36c055be20a1d28"
         }
       }
+    },
+    "setting-up-products": {
+      "entryId": "setting-up-products",
+      "sha256": "5be8ce81bec4607c6eddb07ed80220046bc856e2817351eac70a02d06fd91b6e",
+      "batchSha256": "e8fe9feb8c723d3228a8aa0053e1932f3f805ab1e98d276a6c1c997b254489c0",
+      "importedAt": "2026-12-18T00:53:45.278Z",
+      "captures": {
+        "products-categories-desktop": {
+          "assetId": "5vzWOYYmIh6w1LtnDSQZUo",
+          "sha256": "236412e1d76679ef799a4c3bfc178338a2e98dae1f3c4fd242d7d889cf9b6eb5"
+        },
+        "products-category-add-desktop": {
+          "assetId": "6Ckg4U9eYBvzVskvXKiU6m",
+          "sha256": "4ff6c4d138f5c45e913e5393bc338e45606b3d3ec0f7d0b7a85ba7d702e76b3b"
+        },
+        "products-list-desktop": {
+          "assetId": "51pAOrn6VebSRP4R1mv2r",
+          "sha256": "2fd5b9ccfd807714817434a5ce32764cf0815bfd516c5b0629eaf4541cfc4ac8"
+        },
+        "products-editor-desktop": {
+          "assetId": "74ldnUC9GCBLDvQ3WRdHGr",
+          "sha256": "774f3777f868f3aaf92b460b211563c1b4408a39d337012fe07f59dcd7137aea"
+        },
+        "products-editor-phone": {
+          "assetId": "475kMYTVDN9LxIbu7FxiTU",
+          "sha256": "50fb07ab771f31c7d911a576a034fe7c2ca9128823c08c0ca3c1332bbfe63cb8"
+        },
+        "products-image-desktop": {
+          "assetId": "6ixZupZW59G5Iw21v5m2VG",
+          "sha256": "037b6a2eb96c6ff051289edb1b17e44fd59474205b631789a94678847e4f9c3c"
+        },
+        "products-variations-desktop": {
+          "assetId": "USM29aCBFFUkvo2ibMhDF",
+          "sha256": "d11039d6240c9b75cbeb3ab9e582bd3e5a1d15410d8a36f26ab5f17df3f40e20"
+        },
+        "products-variation-editor-desktop": {
+          "assetId": "3ZAOebXq7nCgFYeVtCDd2a",
+          "sha256": "e60ab3cb606c613c73bed081f4271cab79f2919b909e08efd0505075ea6cde81"
+        },
+        "products-bundles-desktop": {
+          "assetId": "5PEqIvT5FwRmzHzwUEoSuw",
+          "sha256": "b612532832f456deae363a520bb63ff4c4c738fa36a4af3206eab8d873c01e18"
+        },
+        "products-bundle-add-desktop": {
+          "assetId": "3h22yiGe42c782ZdRzJyKa",
+          "sha256": "576fd6e4fbe9782bef415d7de5310b6da499307c7565072074eaff413e756151"
+        }
+      }
     }
   }
 }

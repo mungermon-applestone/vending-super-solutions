@@ -14,3 +14,10 @@
 - [x] Verify unauthorized requests, missing-code instructions, and draft/image rendering with controlled test responses.
 - [x] Remove the access code so the Contentful preview button opens drafts in one click.
 - [ ] Owner: publish the site and set the Contentful preview address (one-time).
+
+# Setting Up Products draft update
+
+- [x] Dry-run the package against all live and draft articles; confirm one update, no clashes.
+- [x] Save the article and its ten screenshots as unpublished drafts on the existing entry.
+- [x] Verify the live article still serves its previous text and pictures, and the draft renders in preview.
+- [ ] Owner: review the draft in Contentful and publish when ready.

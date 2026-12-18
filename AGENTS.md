@@ -5,4 +5,6 @@
 
 - Help-article packages are imported only through `src/services/cms/kbImport` (plan, then approved draft writes, driven by `scripts/kb-import.mjs`); its Contentful client interface must never gain a publish, unpublish or delete call, so an import cannot change what is live.
 
+- The knowledge-base importer reaches Contentful through the workspace connector gateway; because that gateway only forwards to `api.contentful.com` and has no file-upload endpoint, package screenshots are first published to the project's own media storage with `lovable-assets` and the Contentful asset then points at that address.
+
 - Draft preview reads go through the `get-preview-config` proxy, which needs no access code (owner's choice, for one-click Contentful previews), reads only its allow-listed content types, and returns content only, never Contentful API credentials; this keeps the CMS key server-side.
